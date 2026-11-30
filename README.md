@@ -66,10 +66,40 @@ The installer creates one folder per installation and never writes outside it:
 
 | Path | What it is |
 |---|---|
-| `.env` | The keys and settings of the installation, readable only by you. Keep a copy outside the computer: without `BETTER_AUTH_SECRET` and `APP_ENCRYPTION_KEY` the data cannot be opened. |
+| `.env` | The keys and deployment settings of the installation, readable only by you. Keep a copy outside the computer: without `BETTER_AUTH_SECRET` and `APP_ENCRYPTION_KEY` the data cannot be opened. |
 | `data/` | The database (`app.db`), the logs (`data/logs`), the copies (`data/backup`) and temporary files. This is what you back up. |
 | `control/` | The identity of the installation (`instance.json`), the state of the installer (`install-state.json`) and the release in use (`compose.release.yml`). Do not edit it by hand. |
 | `compose.yml` and `compose.local.yml` or `compose.server.yml` | How the application (and Caddy in the server mode) run: read-only, without capabilities, with three mounts. |
+
+### How the configuration works
+
+Settings live in three places, each for a different kind of value:
+
+| Where | What | How you change it |
+|---|---|---|
+| `.env` | Keys, the address, the port, the domain and the update settings. Written by the installer. | Edit the file, then restart (below). |
+| The application's own settings (stored in the database) | Options such as the backup time, how many nightly copies are kept, log rotation limits, record size limits and the default table page size. Each has a default, a valid range and a note on whether a change applies at once or after a restart. | In the application, as the owner. Some changes ask for the second factor again. |
+| Your personal choices | Time zone, language, date format, and the theme and accent of a screen. | In the application. They are not in `.env`. |
+
+For an option that exists in both `.env` and the application, the order is: the built-in default, then the value saved in the application, then the value in `.env`. **A value in `.env` always wins and locks the option**, so the application shows it as read-only. Today four options can be set this way, all optional and absent from `.env` until you add them:
+
+```sh
+# in .env, one per line, no quotes
+BACKUP_DISK_RESERVE_MIB=512   # free space kept aside when making a copy, 128 to 10240
+IMPORT_MAX_MIB=100            # the largest file you can import
+RECORD_MAX_KIB=192            # the largest single record
+JSON_BODY_KIB=256             # the largest request body
+```
+
+A value that is out of range or does not fit another option stops the application from starting and names the field (never its value), so a typo cannot silently change behaviour. To check `.env` first, without starting the application, use `config-check` (see [For contributors](#for-contributors)).
+
+`.env` is read when the container is created, not while it runs. After editing it, apply the change in the installation folder:
+
+```sh
+docker compose up --detach     # recreates the container with the new .env
+```
+
+`docker compose restart` is not enough, because it keeps the old environment. Never change `BETTER_AUTH_SECRET`, `APP_ENCRYPTION_KEY`, `INSTALL_MODE`, `BASE_URL` or the `COMPOSE_*` keys by hand: they belong to the installer and an installation cannot be opened without the first two.
 
 [`.env.example`](.env.example) documents every key of `.env`: the installer writes the ones with a value, the commented ones are optional settings with their defaults, and the secrets are empty on purpose because the installer generates them. A first installation is made by the installer only: it generates the keys and `control/instance.json`, which the application refuses to start without.
 
