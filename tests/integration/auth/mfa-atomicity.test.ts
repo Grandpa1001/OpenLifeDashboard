@@ -229,6 +229,8 @@ describe("D10.3-AC2 atomic with the audit, and reads write nothing", () => {
 
   it("the library cannot refresh or clean a session under the options of the product, also without the right to write", async () => {
     const r = await createIdentityRig();
+    // The library judges a session by the real clock, so the rig clock starts now: a session made at the fixed T0 would one day be expired for it.
+    r.clock.now = Date.now();
     const session = await r.signIn();
     const authSecret = "5a0c9f3e7d21b8a64c0e9f1d3b7a5c2e8f4d6b0a1c3e5f7092b4d6f8a0c2e4f6";
     const options = createAuthOptions({ hasher: createPasswordHasher(), baseUrl: "http://127.0.0.1:8080", secret: authSecret, instanceId: RIG_INSTANCE_ID });

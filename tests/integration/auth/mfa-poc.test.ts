@@ -187,6 +187,8 @@ describe("D10.1-AC1 the secret box and the verifier", () => {
 describe("D10.1-AC2 no public write of assurance; the database decides; a mismatch blocks", () => {
   it("the library's public update-user cannot set assurance, timestamps, epoch or the factor's state", async () => {
     const r = await rigOf();
+    // The library judges a session by the real clock, so the rig clock starts now: a session made at the fixed T0 would one day be expired for it.
+    r.clock.now = Date.now();
     const token = await passwordSession(r);
     const options = createAuthOptions({ hasher, baseUrl: BASE_URL, secret: AUTH_SECRET, instanceId: INSTANCE_ID });
     const auth = betterAuth({ ...options, database: r.connection.handle });
@@ -205,6 +207,8 @@ describe("D10.1-AC2 no public write of assurance; the database decides; a mismat
 
   it("revocation, rotation and expiry are read from the database at once, also by the library: no cookie cache", async () => {
     const r = await rigOf();
+    // The library judges a session by the real clock, so the rig clock starts now: a session made at the fixed T0 would one day be expired for it.
+    r.clock.now = Date.now();
     const options = createAuthOptions({ hasher, baseUrl: BASE_URL, secret: AUTH_SECRET, instanceId: INSTANCE_ID });
     expect(options.session?.cookieCache?.enabled).toBe(false);
     expect(options.session?.disableSessionRefresh).toBe(true);
